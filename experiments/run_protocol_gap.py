@@ -88,6 +88,11 @@ def metadata_hashes(roots, datasets):
     return result
 
 
+def split_records(records):
+    """WLASL supplies lists; the MSASL archive feeder supplies NumPy arrays."""
+    return records.tolist() if hasattr(records, 'tolist') else list(records)
+
+
 def export_results(output, runs):
     rows = []
     for run in runs:
@@ -219,8 +224,8 @@ def run_worker(spec, run):
         split_counts = {"original_train": boundary,
                    "original_validation": len(base) - boundary, "training_used": len(train_ds),
                    "test": len(test_ds), "validation_selection_enabled": run["condition"] == "train"}
-        splits = {'counts': split_counts, 'non_test_records': base.video_list.tolist(),
-                  'test_records': test.video_list.tolist()}
+        splits = {'counts': split_counts, 'non_test_records': split_records(base.video_list),
+                  'test_records': split_records(test.video_list)}
         split_path = out / 'effective_splits.json'
         if split_path.exists() and json.loads(split_path.read_text()) != splits:
             raise ValueError('Effective split membership changed since the previous attempt')

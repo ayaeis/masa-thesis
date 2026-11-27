@@ -222,6 +222,22 @@ class WorkerTests(unittest.TestCase):
         self.assertTrue(all(r['val_acc'] is None for r in history))
         self.assertEqual(len(json.loads((folder / 'summary.json').read_text())['results']), 2)
 
+    def test_wlasl_python_list_records_complete_training(self):
+        class ListBase(FakeBase):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                self.video_list = [[record, '0'] for record in self.video_list.tolist()]
+
+        self.module.WLASL = ListBase
+        run = self.run_record('list_records')
+        gap.run_worker(self.spec, run)
+        folder = Path(run['directory'])
+        splits = json.loads((folder / 'effective_splits.json').read_text())
+        self.assertEqual(len(splits['non_test_records']), 6)
+        self.assertEqual(splits['non_test_records'][0], ['train/0', '0'])
+        self.assertEqual(len(splits['test_records']), 2)
+        self.assertTrue((folder / 'summary.json').exists())
+
 
 if __name__ == '__main__':
     unittest.main()
